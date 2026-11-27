@@ -1,7 +1,6 @@
+
 const {
-    Builder,
-    By,
-    until
+    Builder
 } = require("selenium-webdriver");
 
 const chrome = require("selenium-webdriver/chrome");
@@ -17,9 +16,10 @@ async function getDriver() {
 
     console.log("==========================================");
     console.log("Starting Browser:", browser);
+    console.log("GitHub Actions:", process.env.GITHUB_ACTIONS === "true");
     console.log("==========================================");
 
-    let builder = new Builder();
+    const builder = new Builder();
 
     // =====================================================
     // CHROME
@@ -38,16 +38,21 @@ async function getDriver() {
             "--no-sandbox"
         );
 
+        // GitHub Actions: Run Chrome in headless mode
+        if (process.env.GITHUB_ACTIONS === "true") {
+
+            options.addArguments(
+                "--headless=new",
+                "--window-size=1920,1080"
+            );
+
+            console.log("Running Chrome in headless mode.");
+
+        }
+
         builder
             .forBrowser("chrome")
             .setChromeOptions(options);
-
-    }
-    if (process.env.GITHUB_ACTIONS === "true") {
-        options.addArguments(
-            "--headless=new",
-            "--window-size=1920,1080"
-        );
     }
 
     // =====================================================
@@ -62,6 +67,10 @@ async function getDriver() {
             "--width=1920",
             "--height=1080"
         );
+
+        if (process.env.GITHUB_ACTIONS === "true") {
+            options.addArguments("--headless");
+        }
 
         builder
             .forBrowser("firefox")
@@ -88,10 +97,16 @@ async function getDriver() {
             "--no-sandbox"
         );
 
+        if (process.env.GITHUB_ACTIONS === "true") {
+            options.addArguments(
+                "--headless=new",
+                "--window-size=1920,1080"
+            );
+        }
+
         builder
             .forBrowser("MicrosoftEdge")
             .setEdgeOptions(options);
-
     }
 
     else {
@@ -101,6 +116,10 @@ async function getDriver() {
             `Use chrome, firefox or edge.`
         );
     }
+
+    // =====================================================
+    // BUILD DRIVER
+    // =====================================================
 
     const driver = await builder.build();
 
@@ -123,7 +142,9 @@ async function getDriver() {
 
     try {
 
-        await driver.manage().window().maximize();
+        if (process.env.GITHUB_ACTIONS !== "true") {
+            await driver.manage().window().maximize();
+        }
 
     } catch (error) {
 
