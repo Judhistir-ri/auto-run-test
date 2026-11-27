@@ -1,0 +1,88 @@
+
+name: Daily WCS Selenium Tests
+
+on:
+  schedule:
+    # Every day at 9:00 AM India time (UTC 03:30)
+    - cron: '30 3 * * *'
+
+  # Allows you to run tests manually from GitHub
+  workflow_dispatch:
+
+jobs:
+  selenium-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+
+    env:
+      BASE_URL: ${{ secrets.BASE_URL }}
+      EMAIL: ${{ secrets.EMAIL }}
+      PASSWORD: ${{ secrets.PASSWORD }}
+      WCS_EMAIL: ${{ secrets.WCS_EMAIL }}
+      WCS_PASSWORD: ${{ secrets.WCS_PASSWORD }}
+
+      PROCESS_COUNTRY: ${{ vars.PROCESS_COUNTRY }}
+
+      MAIL_HOST: ${{ vars.MAIL_HOST }}
+      MAIL_PORT: ${{ vars.MAIL_PORT }}
+      MAIL_SECURE: ${{ vars.MAIL_SECURE }}
+
+      MAIL_USER: ${{ secrets.MAIL_USER }}
+      MAIL_PASS: ${{ secrets.MAIL_PASS }}
+      MAIL_TO: ${{ secrets.MAIL_TO }}
+
+      BROWSER: chrome
+      DOWNLOAD_DIR: ${{ github.workspace }}/Downloads
+
+    steps:
+      - name: Download project code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install project dependencies
+        run: npm ci
+
+      - name: Setup Chrome
+        uses: browser-actions/setup-chrome@v1
+
+      - name: Create Downloads folder
+        run: mkdir -p "$DOWNLOAD_DIR"
+
+      - name: Run New Order and Process tests
+        run: npm run test_new_order_process_email
+
+      - name: Run Processor Portal and Global Search tests
+        if: always()
+        run: npm run test_processor_portal_allTest_email
+
+      - name: Upload New Order and Process reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: New-Order-Process-Reports
+          path: reports/new-order-process/
+          if-no-files-found: warn
+          retention-days: 30
+
+      - name: Upload Processor Portal and Global Search reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Processor-Portal-Global-Search-Reports
+          path: reports/processor-portal-global-search/
+          if-no-files-found: warn
+          retention-days: 30
+
+      - name: Upload downloaded files
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: WCS-Test-Downloads
+          path: Downloads/
+          if-no-files-found: ignore
+          retention-days: 7
